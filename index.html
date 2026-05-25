@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
+<title>MoodFood — Ruh Haline Göre Restoran</title>
+
+<!-- PWA Meta Tags -->
+<meta name="application-name" content="MoodFood"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="MoodFood"/>
+<meta name="theme-color" content="#6C47FF"/>
+<meta name="description" content="Ruh haline göre en doğru restoranı keşfet. Yapay zekâ destekli yemek öneri uygulaması."/>
+
+<!-- Open Graph — WhatsApp/Instagram paylaşım -->
+<meta property="og:title" content="MoodFood — Ruh Haline Göre Restoran"/>
+<meta property="og:description" content="Bugün nasıl hissediyorsun? Ruh haline göre en yakın restoranı bul!"/>
+<meta property="og:type" content="website"/>
+<meta property="og:locale" content="tr_TR"/>
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary"/>
+<meta name="twitter:title" content="MoodFood"/>
+<meta name="twitter:description" content="Ruh haline göre restoran önerisi"/>
+
+<!-- PWA Manifest inline -->
+<link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;MoodFood&quot;,&quot;short_name&quot;:&quot;MoodFood&quot;,&quot;start_url&quot;:&quot;./&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%236C47FF&quot;,&quot;theme_color&quot;:&quot;%236C47FF&quot;,&quot;orientation&quot;:&quot;portrait&quot;}"/>
+
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOAST -->
+  <div id="toast">✅ Kaydedildi!</div>
+
+  <!-- PWA YÜKLE BANNER -->
+  <div id="pwa-banner">
+    <div class="pwa-txt">
+      <b>📱 Uygulamayı Yükle</b>
+      <small>Ana ekrana ekle — internet olmadan çalışır</small>
+    </div>
+    <button class="pwa-install-btn" onclick="installPWA()">Yükle</button>
+    <button class="pwa-close" onclick="document.getElementById('pwa-banner').classList.remove('show')">✕</button>
+  </div>
+
+  <!-- ===================== SPLASH ===================== -->
+  <div class="screen active" id="sc-splash">
+    
+    
+    
+    <!-- MoodFood Logo -->
+    <div class="spl-logo-wrap">
+      <img src="logo.png" class="spl-real-logo" alt="MoodFood"/>
+    </div>
+    <div class="spl-badge" data-i18n="spl-badge">✦ YAPAY ZEKÂ DESTEKLİ ✦</div>
+    <p class="spl-sub" data-i18n="spl-sub">Ruh haline göre en doğru restoranı keşfet</p>
+    <div class="spl-btns">
+      <button class="btnW btnS" onclick="go('sc-register')" data-i18n="btn-register">✨ Ücretsiz Kayıt Ol</button>
+      <button class="btnW btnO" onclick="go('sc-login')" data-i18n="btn-login">🔑 Giriş Yap</button>
+      <button class="spl-guest" onclick="guestStart()" data-i18n="btn-guest">Kayıtsız devam et →</button>
+    </div>
+    <!-- Dil seçici -->
+    <button id="lang-toggle-btn" class="lang-btn" onclick="toggleLang()">🇬🇧 EN</button>
+  </div>
+
+  <!-- ===================== KAYIT ===================== -->
+  <div class="screen" id="sc-register">
+    <div class="auth-wrap">
+      <button class="auth-bk" onclick="go('sc-splash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="auth-logo">
+        <img src="logo.png" style="width:80px;height:auto"/>
+      </div>
+      <h2 class="auth-title" data-i18n="reg-title">Hesap Oluştur</h2>
+      <p class="auth-sub" data-i18n="reg-sub">Kişisel profil ile daha iyi öneriler al</p>
+
+      <div class="auth-form">
+        <div class="auth-row">
+          <div class="auth-field">
+            <label>Ad</label>
+            <input id="reg-name" type="text" data-i18n-ph="reg-ph-name" placeholder="Adın" autocomplete="given-name"/>
+          </div>
+          <div class="auth-field">
+            <label>Soyad</label>
+            <input id="reg-surname" type="text" data-i18n-ph="reg-ph-surname" placeholder="Soyadın" autocomplete="family-name"/>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label>E-posta</label>
+          <input id="reg-email" type="email" data-i18n-ph="reg-ph-email" placeholder="ornek@mail.com" autocomplete="email"/>
+        </div>
+        <div class="auth-field">
+          <label data-i18n="reg-pw">Şifre</label>
+          <div class="pw-wrap">
+            <input id="reg-pw" type="password" data-i18n-ph="reg-ph-pw" placeholder="En az 6 karakter" autocomplete="new-password"/>
+            <button class="pw-eye" onclick="togglePw('reg-pw',this)" type="button">👁</button>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label data-i18n="reg-pw2">Şifre Tekrar</label>
+          <div class="pw-wrap">
+            <input id="reg-pw2" type="password" data-i18n-ph="reg-ph-pw2" placeholder="Şifreyi tekrar gir" autocomplete="new-password"/>
+            <button class="pw-eye" onclick="togglePw('reg-pw2',this)" type="button">👁</button>
+          </div>
+        </div>
+        <div class="auth-err" id="reg-err"></div>
+        <button class="auth-btn" data-i18n="reg-btn" onclick="doRegister()">Kayıt Ol →</button>
+      </div>
+
+      <div class="auth-switch">
+        Zaten hesabın var mı?
+        <span onclick="go('sc-login')">Giriş Yap</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== GİRİŞ ===================== -->
+  <div class="screen" id="sc-login">
+    <div class="auth-wrap">
+      <button class="auth-bk" onclick="go('sc-splash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="auth-logo">
+        <img src="logo.png" style="width:80px;height:auto"/>
+      </div>
+      <h2 class="auth-title" data-i18n="login-title">Tekrar Hoş Geldin 👋</h2>
+      <p class="auth-sub" data-i18n="login-sub">Hesabına giriş yap</p>
+
+      <div class="auth-form">
+        <div class="auth-field">
+          <label>E-posta</label>
+          <input id="login-email" type="email" data-i18n-ph="reg-ph-email" placeholder="ornek@mail.com" autocomplete="email"/>
+        </div>
+        <div class="auth-field">
+          <label data-i18n="login-pw">Şifre</label>
+          <div class="pw-wrap">
+            <input id="login-pw" type="password" data-i18n-ph="login-ph-pw" placeholder="Şifren" autocomplete="current-password"/>
+            <button class="pw-eye" onclick="togglePw('login-pw',this)" type="button">👁</button>
+          </div>
+        </div>
+        <div class="auth-remember">
+          <label class="check-wrap">
+            <input type="checkbox" id="remember-me" checked/>
+            <span class="checkmark"></span>
+            <span data-i18n="remember-me">Beni hatırla</span>
+          </label>
+        </div>
+        <div class="auth-err" id="login-err"></div>
+        <button class="auth-btn" data-i18n="login-btn" onclick="doLogin()">Giriş Yap →</button>
+      </div>
+
+      <div class="auth-switch">
+        Hesabın yok mu?
+        <span onclick="go('sc-register')">Kayıt Ol</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PROFILE ===================== -->
+  <div class="screen" id="sc-profile">
+    <div class="phdr">
+      <button class="bk" onclick="go('sc-splash')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <h2>Seni Tanıyalım 🌟</h2>
+      <p>Kişisel damak profilini oluştur</p>
+      <div class="psteps" id="psteps"></div>
+    </div>
+    <div class="pbody" id="pbody"></div>
+  </div>
+
+  <!-- ===================== HOME ===================== -->
+  <div class="screen" id="sc-home">
+    <div class="htop">
+      <div class="hrow">
+        <div>
+          <div class="hhi" data-i18n="hhi">Merhaba 👋</div>
+          <div class="hname" id="hname">Hoş Geldin!</div>
+          <div class="hloc" id="hloc" onclick="detectCity()">📍 Konum alınıyor…</div>
+        </div>
+        <div class="hweath" id="hweath-box" onclick="detectCity()" title="Güncellemek için tıkla">
+          <div class="hweath-top">
+            <div class="htemp" id="htemp">—°</div>
+            <div class="hwicon" id="hwicon">⛅</div>
+          </div>
+          <div class="hwdesc" id="hwdesc" data-i18n="loading">Yükleniyor</div>
+          <div class="hwextra" id="hwextra"></div>
+        </div>
+        <button class="lang-btn-home" onclick="toggleLang()" id="lang-home-btn" title="Change language"><span id="lang-flag">🇬🇧</span></button>
+      </div>
+    </div>
+
+    <div class="hscroll">
+      <!-- MOOD CAROUSEL -->
+      <div class="mood-section">
+        <div class="mood-section-header">
+          <span class="mood-section-title">🎭 Şu anki ruhun</span>
+          <span class="mood-count-badge" id="mood-badge" style="display:none" data-i18n="pc-mutlu">😊 Mutlu</span>
+        </div>
+        <!-- Aktif mood açıklama bandı -->
+        <div class="mood-desc-bar" id="mood-desc-bar" style="display:none">
+          Bugün iyi hissediyorsun! Canlı mekanlar ve zengin tatlar seni bekliyor.
+        </div>
+        <div class="mood-track-wrap">
+          <div class="moodrow" id="moodrow"></div>
+        </div>
+        <div class="mood-dots" id="mooddots"></div>
+      </div>
+
+      <!-- AI ÖNERİ BUTONU — modern kart -->
+      <button class="shero" onclick="openSuggest()">
+        <div class="sht">
+          <div class="shero-tag" data-i18n="shero-tag">✦ Yapay Zekâ</div>
+          <h3 data-i18n="shero-title">Sana Özel Restoran Bul</h3>
+          <p data-i18n="shero-sub">Ruhuna göre en yakın yeri seçiyorum</p>
+        </div>
+        <div class="shi">🤖</div>
+      </button>
+
+      <!-- HARİTA ÖNİZLEME -->
+      <div class="section-row">
+        <span class="seclbl">Yakınında</span>
+        <span class="see-all" data-i18n="map-see-all-tr" onclick="switchTab('map')">Haritada gör →</span>
+      </div>
+      <div class="mapwrap" onclick="switchTab('map')">
+        <div id="map-prev"></div>
+        <div class="mapfoot">
+          <span id="mapcnt">📍</span>
+          <span class="map-badge" id="map-badge-live" data-i18n="map-live">CANLI</span>
+        </div>
+      </div>
+
+      <!-- YAKINDAKI RESTORANLAR -->
+      <div class="near-section-header">
+        <span class="seclbl" id="near-lbl">Sana Yakın</span>
+        <span class="near-city-tag" id="near-city-tag"></span>
+      </div>
+      <div class="nearrow" id="nearrow"></div>
+    </div>
+
+  </div><!-- end sc-home -->
+
+  <!-- ══════════════ SUGGEST SCREEN (tam ekran sayfa) ══════════════ -->
+  <div class="screen" id="sc-suggest">
+    <!-- header -->
+    <div class="sug-hdr">
+      <button class="bkbtn" onclick="go('sc-home');syncNavTab('home')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div>
+        <h2>🤖 Sen Öner</h2>
+        <p data-i18n="sug-sub">Sana en uygun restoranı buluyorum</p>
+      </div>
+      <div class="sug-ai-badge">AI</div>
+    </div>
+
+    <!-- scrollable form -->
+    <div class="sug-body">
+
+      <!-- stres uyarı kutusu -->
+      <div class="stress-box" id="sbox">
+        <span style="font-size:1.5rem;flex-shrink:0;">🧘</span>
+        <div>
+          <strong style="font-size:.88rem;color:var(--r3);">Stres Modunda Öneriler</strong>
+          <p style="font-size:.78rem;color:var(--muted);margin-top:.2rem;line-height:1.5;">Sakin ortamları ve hafif yemekleri önceliklendiriyorum. Biraz nefes al! 💆</p>
+        </div>
+      </div>
+
+      <div class="pq">
+        <div class="pql" data-i18n="pql-kisi">👥 Kaç kişisiniz?</div>
+        <div class="pch">
+          <div class="pc on" onclick="spc(this,'kisi')" data-i18n="pc-1kisi">1 kişi</div>
+          <div class="pc" onclick="spc(this,'kisi')" data-i18n="pc-2kisi">2 kişi</div>
+          <div class="pc" onclick="spc(this,'kisi')" data-i18n="pc-35kisi">3–5 kişi</div>
+          <div class="pc" onclick="spc(this,'kisi')" data-i18n="pc-6kisi">6+ kişi</div>
+        </div>
+      </div>
+
+      <div class="pq">
+        <div class="pql" data-i18n="pql-mood">🎭 Ruhunuz nasıl?</div>
+        <div class="pch" id="pmch">
+          <div class="pc on" onclick="spc(this,'pm')" data-i18n="pc-mutlu">😊 Mutlu</div>
+          <div class="pc" onclick="spc(this,'pm')" data-i18n="pc-kutlama">🎉 Kutlama</div>
+          <div class="pc" onclick="spc(this,'pm')" data-i18n="pc-sakin">😌 Sakin</div>
+          <div class="pc" onclick="spc(this,'pm')" data-i18n="pc-stresli">😤 Stresli</div>
+          <div class="pc" onclick="spc(this,'pm')" data-i18n="pc-romantik">❤️ Romantik</div>
+          <div class="pc" onclick="spc(this,'pm')" data-i18n="pc-yorgun">😴 Yorgun</div>
+          <div class="pc" onclick="spc(this,'pm')" data-i18n="pc-caliskan">💼 Çalışkan</div>
+          <div class="pc" onclick="spc(this,'pm')" data-i18n="pc-heyecanli">🤩 Heyecanlı</div>
+        </div>
+      </div>
+
+      <div class="pq">
+        <div class="pql" data-i18n="pql-food">🍽️ Ne yemek istiyorsunuz?</div>
+        <div class="pch">
+          <div class="pc" onclick="spc(this,'yemek')" data-i18n="pc-et">🥩 Et yemekleri</div>
+          <div class="pc on" onclick="spc(this,'yemek')" data-i18n="pc-deniz">🐟 Deniz ürünleri</div>
+          <div class="pc" onclick="spc(this,'yemek')" data-i18n="pc-hafif">🥗 Hafif</div>
+          <div class="pc" onclick="spc(this,'yemek')" data-i18n="pc-fastfood">🍕 Fast food</div>
+          <div class="pc" onclick="spc(this,'yemek')" data-i18n="pc-makarna">🍝 Makarna</div>
+          <div class="pc" data-i18n="chip-local" onclick="spc(this,'yemek')">🫕 Yöresel</div>
+          <div class="pc" onclick="spc(this,'yemek')" data-i18n="pc-corba">🍲 Çorba</div>
+          <div class="pc" onclick="spc(this,'yemek')" data-i18n="pc-kahvalti">🥞 Kahvaltı</div>
+        </div>
+      </div>
+
+      <div class="pq">
+        <div class="pql" data-i18n-prefix="pql-dist">📍 Maks. mesafe: <span class="slv" id="sv1">2 km</span></div>
+        <input type="range" min="1" max="15" value="2" style="width:100%;accent-color:var(--r);margin-top:.3rem;"
+          oninput="document.getElementById('sv1').textContent=this.value+' km'"/>
+      </div>
+
+      <div class="pq">
+        <div class="pql" data-i18n-prefix="pql-budget">💰 Bütçe: <span class="slv" id="sv2">₺200</span></div>
+        <input type="range" min="50" max="1500" step="50" value="200" style="width:100%;accent-color:var(--r);margin-top:.3rem;"
+          oninput="document.getElementById('sv2').textContent='₺'+this.value"/>
+      </div>
+
+      <div class="pq">
+        <div class="pql" data-i18n="pql-env">🌿 Ortam tercihi?</div>
+        <div class="pch">
+          <div class="pc on" onclick="spc(this,'env')" data-i18n="pc-acik">🌤️ Açık hava</div>
+          <div class="pc" onclick="spc(this,'env')" data-i18n="pc-kapali">🏠 Kapalı</div>
+          <div class="pc" onclick="spc(this,'env')">🧘 Sakin</div>
+          <div class="pc" onclick="spc(this,'env')">🎶 Canlı</div>
+          <div class="pc" onclick="spc(this,'env')">🏔️ Manzaralı</div>
+        </div>
+      </div>
+
+      <button class="psub" data-i18n="find-best" onclick="findRest()">🔍 En İyi Restoranı Bul</button>
+    </div><!-- end sug-body -->
+
+  </div><!-- end sc-suggest -->
+
+  <!-- ===================== MAP ===================== -->
+  <div class="screen" id="sc-map">
+    <div class="mtop">
+      <button class="bk" onclick="switchTab('home')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <h2 data-i18n="map-title">📍 Yakınımdaki Restoranlar</h2>
+      <p id="mcitylbl" data-i18n="locating2">📍 Konum alınıyor…</p>
+    </div>
+    <div id="map-full"></div>
+  </div>
+
+  <!-- ===================== CULTURE ===================== -->
+  <div class="screen" id="sc-culture">
+    <div class="ctop">
+      <button class="bk" onclick="switchTab('home')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <h2 data-i18n="culture-title">🌍 Yöresel Tatlar</h2>
+      <p>81 ilde kültürel yemek keşfi</p>
+    </div>
+    <div class="csrch">
+      <input class="csrchin" id="csearch" type="text" placeholder="Şehir ara… (örn: Gaziantep, Rize)"
+        oninput="filterC(this.value)"/>
+    </div>
+    <div class="regtabs" id="regtabs"></div>
+    <div class="cbody" id="cbody"></div>
+
+    <!-- City detail panel -->
+    <div id="city-det">
+      <div class="cdh" id="cdh">🏛️
+        <button class="cdbk" onclick="closeCityDet()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      </div>
+      <div class="cdbody">
+        <div class="cdcity" id="cdcity">—</div>
+        <div class="cdreg" id="cdreg">—</div>
+        <div id="cddishes"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PROFILE VIEW ===================== -->
+  <div class="screen" id="sc-myprofile">
+    <div class="pvhdr">
+      <input type="file" id="av-input" accept="image/*" onchange="handleAvatarUpload(event)" style="display:none"/>
+
+      <!-- Geri -->
+      <button class="bk" onclick="switchTab('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+
+      <!-- 3 Nokta -->
+      <div class="pv-dots-wrap">
+        <button class="pv-dots-btn" onclick="toggleProfileMenu()">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="pv-dots-menu" id="pv-dots-menu">
+
+          <div class="pv-menu-item" id="menu-item-photo" onclick="document.getElementById('av-input').click();closeProfileMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>Fotoğraf Değiştir</span>
+          </div>
+
+          <div class="pv-menu-item" id="menu-item-remove" onclick="removeAvatar();closeProfileMenu()" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            <span>Fotoğrafı Kaldır</span>
+          </div>
+
+          <div class="pv-menu-item" id="menu-item-edit" onclick="go('sc-profile');closeProfileMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span>Profili Düzenle</span>
+          </div>
+
+          <div class="pv-menu-item" id="menu-item-share" onclick="shareApp('link');closeProfileMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Uygulamayı Paylaş</span>
+          </div>
+
+          <div class="pv-menu-divider"></div>
+
+          <div class="pv-menu-item danger" id="menu-item-clear" onclick="clearData();closeProfileMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            <span>Verileri Temizle</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Avatar -->
+      <div class="pvav-wrap" onclick="document.getElementById('av-input').click()">
+        <div class="pvav" id="pvav">👤</div>
+        <div class="pvav-cam">📷</div>
+      </div>
+
+      <div class="pvname" id="pvname">Kullanıcı</div>
+      <div class="pvsub" id="pvsub">MoodFood Üyesi</div>
+    </div>
+    <div class="pvbody">
+
+      <!-- İSTATİSTİK KARTLARI -->
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-val" id="stat-visits">0</div>
+          <div class="stat-lbl" data-i18n="stat-visits">Ziyaret</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-favs">0</div>
+          <div class="stat-lbl" data-i18n="stat-favs">Favori</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="stat-reviews">0</div>
+          <div class="stat-lbl" data-i18n="stat-reviews">Yorum</div>
+        </div>
+      </div>
+
+      <!-- DAMAK PROFİLİ -->
+      <div class="pvsec">
+        <h3 data-i18n="taste-profile">🧬 Damak Profili</h3>
+        <div class="pvtags" id="pvtags"><span style="color:var(--muted);font-size:.85rem;" data-i18n="prof-empty">Profil oluşturun.</span></div>
+      </div>
+
+      <!-- FAVORİ RESTORANLAR -->
+      <div class="pvsec">
+        <div class="pvsec-hdr">
+          <h3 data-i18n="fav-section">❤️ Favori Restoranlar</h3>
+          <span class="pvsec-cnt" id="fav-cnt">0</span>
+        </div>
+        <div class="fav-list" id="fav-list">
+          <div class="fav-empty" data-i18n="fav-empty">Henüz favori eklemediniz.<br>Restoran kartındaki ❤️ butonuna tıklayın.</div>
+        </div>
+      </div>
+
+      <!-- YORUMLARIM -->
+      <div class="pvsec">
+        <div class="pvsec-hdr">
+          <h3 data-i18n="rev-section">💬 Yorumlarım</h3>
+          <span class="pvsec-cnt" id="rev-cnt">0</span>
+        </div>
+        <div class="my-reviews" id="my-reviews">
+          <div class="fav-empty" data-i18n="rev-empty">Henüz yorum yazmadınız.</div>
+        </div>
+      </div>
+
+      <!-- AI ÖĞRENME GÜNLÜĞÜ -->
+      <div class="pvsec">
+        <h3 data-i18n="ai-log">🤖 Yapay Zekâ Günlüğü</h3>
+        <div class="llist" id="llist">
+          <div class="li"><span class="li-ic">📋</span><span class="li-tx">Henüz veri yok</span><span class="li-tm">—</span></div>
+        </div>
+      </div>
+
+      <!-- AYARLAR -->
+      <div class="pvsec">
+        <h3 data-i18n="settings-title">⚙️ Ayarlar</h3>
+        <div class="settings-list">
+          <div class="setting-row" onclick="toggleNotif()">
+            <span data-i18n="lunch-reminder">🔔 Öğle Hatırlatıcısı</span>
+            <div class="toggle-wrap">
+              <div class="toggle" id="notif-toggle"></div>
+            </div>
+          </div>
+          <div class="setting-row" onclick="toggleDark()">
+            <span data-i18n="dark-mode">🌙 Karanlık Mod</span>
+            <div class="toggle-wrap">
+              <div class="toggle" id="dark-toggle"></div>
+            </div>
+          </div>
+          <div class="setting-row" onclick="clearData()">
+            <span data-i18n="clear-data">🗑️ Verileri Temizle</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div style="height:2rem"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="bnav">
+    <button class="ntab on" data-s="home" onclick="switchTab('home')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg></span><span class="nl">Ana Sayfa</span></button>
+    <button class="ntab" data-s="map" onclick="switchTab('map')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg></span><span class="nl">Harita</span></button>
+    <button class="ntab" data-s="sug" onclick="openSuggest()"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span><span class="nl">Öner</span></button>
+    <button class="ntab" data-s="culture" onclick="switchTab('culture')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg></span><span class="nl">Yöresel</span></button>
+    <button class="ntab" data-s="myprofile" onclick="switchTab('myprofile')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="nl">Profil</span></button>
+  </div>
+
+  <!-- RESULT OVERLAY + POPUP — direct child of #app, above everything -->
+  <div class="ov" id="res-ov" onclick="closeRes()" style="z-index:70"></div>
+  <div id="res-pop">
+    <div class="rhero" id="rhero">🍽️
+      <div class="rmatch" id="rmatch">🎯 %96</div>
+      <button class="rcls" onclick="closeRes()">✕</button>
+    </div>
+    <div class="rbody">
+      <div class="rname" id="rname">—</div>
+      <div class="rchips" id="rchips"></div>
+      <div class="mmcard" id="mmcard"></div>
+      <div class="rigrid" id="rigrid"></div>
+      <div class="revsec"><h4>👍 En İyi 5 Yorum</h4><div id="grev"></div></div>
+      <div class="revsec"><h4>⚠️ Dikkat Edilmesi Gerekenler</h4><div id="brev"></div></div>
+      <button class="lbtn" id="lbtn" onclick="likeRest()">❤️ Beğendim — Tercihlerime Ekle</button>
+      <button class="nbtn" onclick="nextSug()">🔄 Başka Öneri Göster</button>
+      <button class="review-btn" onclick="openReviewModal()">✍️ Yorum Yaz</button>
+      <button class="share-rest-btn" onclick="openShareModal()">📤 Paylaş</button>
+    </div>
+  </div>
+
+</div><!-- #app -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script src="main.js"></script>
+
+  <!-- YORUM MODALI -->
+  <div class="modal-overlay" id="review-modal" onclick="closeReviewModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-hdr">
+        <h3>✍️ Yorum Yaz</h3>
+        <button class="modal-close" onclick="closeReviewModal()">✕</button>
+      </div>
+      <div class="modal-rest-name" id="review-rest-name">—</div>
+
+      <!-- YILDIZ PUANI -->
+      <div class="star-row" id="star-row">
+        <span class="star" data-v="1" onclick="setStars(1)">★</span>
+        <span class="star" data-v="2" onclick="setStars(2)">★</span>
+        <span class="star" data-v="3" onclick="setStars(3)">★</span>
+        <span class="star" data-v="4" onclick="setStars(4)">★</span>
+        <span class="star" data-v="5" onclick="setStars(5)">★</span>
+      </div>
+      <div class="star-label" id="star-label">Puan seçin</div>
+
+      <!-- YORUM METNİ -->
+      <textarea class="review-ta" id="review-ta" placeholder="Deneyiminizi paylaşın… Yemekler nasıldı? Servis? Ambiyans?" rows="4" maxlength="280"></textarea>
+      <div class="review-chars"><span id="review-char-cnt">0</span>/280</div>
+
+      <!-- ETİKETLER -->
+      <div class="review-tags-wrap">
+        <span class="rtag" onclick="toggleRTag(this)">🍽️ Lezzetli</span>
+        <span class="rtag" onclick="toggleRTag(this)">💰 Uygun Fiyat</span>
+        <span class="rtag" onclick="toggleRTag(this)">🏃 Hızlı Servis</span>
+        <span class="rtag" onclick="toggleRTag(this)">🌿 Temiz</span>
+        <span class="rtag" onclick="toggleRTag(this)">📍 Kolay Bulunur</span>
+        <span class="rtag" onclick="toggleRTag(this)">🎵 İyi Ambiyans</span>
+        <span class="rtag" onclick="toggleRTag(this)">👨‍👩‍👧 Aile Dostu</span>
+        <span class="rtag" onclick="toggleRTag(this)">💑 Romantik</span>
+      </div>
+
+      <button class="review-submit" onclick="submitReview()">💾 Yorumu Kaydet</button>
+    </div>
+  </div>
+
+  <!-- PAYLAŞIM MODALI -->
+  <div class="modal-overlay" id="share-modal" onclick="closeShareModal()">
+    <div class="modal-box share-modal-box" onclick="event.stopPropagation()">
+      <div class="modal-hdr">
+        <h3>📤 Paylaş</h3>
+        <button class="modal-close" onclick="closeShareModal()">✕</button>
+      </div>
+      <div class="share-rest-preview" id="share-preview">—</div>
+      <div class="share-grid">
+        <button class="share-btn whatsapp" onclick="shareRest('whatsapp')">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="20"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          WhatsApp
+        </button>
+        <button class="share-btn twitter" onclick="shareRest('twitter')">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="20"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.259 5.631zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          Twitter
+        </button>
+        <button class="share-btn link" onclick="shareRest('link')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+          Linki Kopyala
+        </button>
+        <button class="share-btn gmap" onclick="shareRest('gmap')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+          Google Maps
+        </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
